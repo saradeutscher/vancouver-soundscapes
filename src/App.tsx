@@ -1,5 +1,5 @@
 import lunr from 'lunr';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, NavLink, useLocation } from 'react-router-dom';
 
@@ -7,22 +7,32 @@ import './styles/global.css';
 
 import { IdleRedirect } from './components/IdleRedirect';
 import { SoundMap } from './components/map/SoundMap';
-import { About } from './pages/About';
-import { SoundDetailPage } from './pages/SoundDetailPage';
-import { SoundsPage } from './pages/SoundsPage';
-import { SubmitSound } from './pages/SubmitSound';
 import { loadSoundDataset } from './services/soundService';
 
 import type { Sound } from './types/Sound';
+
+// Lazy-loaded: these pages aren't needed for the most-visited "/" map route,
+// so they're split into their own chunks and only fetched on first navigation.
+const About = lazy(() => import('./pages/About').then(m => ({ default: m.About })));
+const SoundDetailPage = lazy(() =>
+  import('./pages/SoundDetailPage').then(m => ({ default: m.SoundDetailPage }))
+);
+const SoundsPage = lazy(() => import('./pages/SoundsPage').then(m => ({ default: m.SoundsPage })));
+const SubmitSound = lazy(() =>
+  import('./pages/SubmitSound').then(m => ({ default: m.SubmitSound }))
+);
 
 const Nav = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
 
-  // Close menu on navigation
-  useEffect(() => {
+  // Close menu on navigation (adjusting state during render instead of in an
+  // effect)
+  const [prevLocation, setPrevLocation] = useState(location);
+  if (location !== prevLocation) {
+    setPrevLocation(location);
     setMenuOpen(false);
-  }, [location]);
+  }
 
   return (
     <nav aria-label="Main navigation">
@@ -50,7 +60,6 @@ const Nav = () => {
 
 const App = () => {
   const [sounds, setSounds] = useState<Sound[]>();
-  const [searchIndex, setSearchIndex] = useState<lunr.Index | null>(null);
 
   // load data asynchronously
   useEffect(() => {
@@ -60,10 +69,10 @@ const App = () => {
   }, []);
 
   // create search index when sounds are loaded
-  useEffect(() => {
-    if (!sounds) return;
+  const searchIndex = useMemo(() => {
+    if (!sounds) return null;
 
-    const idx = lunr(function () {
+    return lunr(function () {
       this.ref('key');
       this.field('name', { boost: 10 });
       this.field('notes', { boost: 5 });
@@ -80,8 +89,6 @@ const App = () => {
         });
       });
     });
-
-    setSearchIndex(idx);
   }, [sounds]);
 
   return (
@@ -91,23 +98,25 @@ const App = () => {
         <Nav />
 
         <main className="content">
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <div className="homepage">
-                  <SoundMap searchIndex={searchIndex} />
-                </div>
-              }
-            />
-            <Route
-              path="/sounds"
-              element={<SoundsPage sounds={sounds} searchIndex={searchIndex} />}
-            />
-            <Route path="/sounds/:id" element={<SoundDetailPage sounds={sounds} />} />
-            <Route path="/request" element={<SubmitSound />} />
-            <Route path="/about" element={<About />} />
-          </Routes>
+          <Suspense fallback={<div className="route-loading">Loading...</div>}>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <div className="homepage">
+                    <SoundMap searchIndex={searchIndex} />
+                  </div>
+                }
+              />
+              <Route
+                path="/sounds"
+                element={<SoundsPage sounds={sounds} searchIndex={searchIndex} />}
+              />
+              <Route path="/sounds/:id" element={<SoundDetailPage sounds={sounds} />} />
+              <Route path="/request" element={<SubmitSound />} />
+              <Route path="/about" element={<About />} />
+            </Routes>
+          </Suspense>
         </main>
       </div>
     </BrowserRouter>
