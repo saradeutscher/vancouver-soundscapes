@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { SoundMarker } from './SoundMarker';
 import { getAssetUrl } from '../../constants/assets';
 import { getDecadeColor, MULTI_DECADE_COLORS } from '../../constants/colors';
+import { useDebounce } from '../../hooks/useDebounce';
 import { AudioPlayer } from '../sound/AudioPlayer';
 import { ImageGallery } from '../sound/ImageGallery';
 import { MetadataBadges } from '../sound/MetadataBadges';
@@ -43,11 +44,16 @@ export const ClusteredSoundMarkers = ({
   // when the markers are changed
   const map = useMap();
 
+  // Debounce marker registration: markers mount one at a time, and without this,
+  // every single mount would tear down and rebuild the entire clusterer from scratch
+  // (quadratic cost during initial load with ~136 markers).
+  const debouncedMarkers = useDebounce(markers, 150);
+
   // Effect to manage clusterer lifecycle
   useEffect(() => {
     if (!map) return;
 
-    const markerArray = Object.values(markers);
+    const markerArray = Object.values(debouncedMarkers);
 
     // Clean up old clusterer if it exists
     if (clustererRef.current) {
@@ -81,15 +87,7 @@ export const ClusteredSoundMarkers = ({
         clustererRef.current.setMap(null);
       }
     };
-  }, [map, clusteringEnabled, markers]);
-
-  // Effect to update clusterer when markers change (only when clustering is enabled)
-  useEffect(() => {
-    if (!clustererRef.current) return;
-
-    clustererRef.current.clearMarkers();
-    clustererRef.current.addMarkers(Object.values(markers));
-  }, [markers]);
+  }, [map, clusteringEnabled, debouncedMarkers]);
 
   // callback that gets passed as ref to the markers to keep track of
   // markers currently on the map
