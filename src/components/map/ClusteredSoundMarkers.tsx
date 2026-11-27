@@ -1,6 +1,6 @@
 import { type Marker, MarkerClusterer } from '@googlemaps/markerclusterer';
 import { InfoWindow, useMap } from '@vis.gl/react-google-maps';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { SoundMarker } from './SoundMarker';
@@ -8,10 +8,14 @@ import { getAssetUrl } from '../../constants/assets';
 import { getDecadeColor, MULTI_DECADE_COLORS } from '../../constants/colors';
 import { useDebounce } from '../../hooks/useDebounce';
 import { AudioPlayer } from '../sound/AudioPlayer';
-import { ImageGallery } from '../sound/ImageGallery';
 import { MetadataBadges } from '../sound/MetadataBadges';
 
 import type { Sound } from '../../types/Sound';
+
+// Lazy-loaded: only needed once a sound with images is selected, not on initial map load.
+const ImageGallery = lazy(() =>
+  import('../sound/ImageGallery').then(m => ({ default: m.ImageGallery }))
+);
 
 export type ClusteredSoundMarkersProps = {
   sounds: Sound[];
@@ -227,7 +231,9 @@ export const ClusteredSoundMarkers = ({
               <AudioPlayer soundfile={selectedSound.properties.soundfile} />
 
               {selectedSound.properties.images.length > 0 && (
-                <ImageGallery images={selectedSound.properties.images} />
+                <Suspense fallback={null}>
+                  <ImageGallery images={selectedSound.properties.images} />
+                </Suspense>
               )}
 
               {/* {selectedSound.properties.notes && (

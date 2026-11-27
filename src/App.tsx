@@ -7,6 +7,7 @@ import './styles/global.css';
 
 import { IdleRedirect } from './components/IdleRedirect';
 import { SoundMap } from './components/map/SoundMap';
+import { PeriodicReload } from './components/PeriodicReload';
 import { loadSoundDataset } from './services/soundService';
 
 import type { Sound } from './types/Sound';
@@ -94,6 +95,7 @@ const App = () => {
   return (
     <BrowserRouter>
       <IdleRedirect />
+      <PeriodicReload />
       <div className="site">
         <Nav />
 

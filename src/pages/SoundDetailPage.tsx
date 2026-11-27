@@ -1,15 +1,19 @@
 import { APIProvider, Map as GoogleMap } from '@vis.gl/react-google-maps';
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback, lazy, Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
 import { SoundMarker } from '../components/map/SoundMarker';
 import { AudioPlayer } from '../components/sound/AudioPlayer';
-import { ImageGallery } from '../components/sound/ImageGallery';
 import { MetadataBadges } from '../components/sound/MetadataBadges';
 import { getDecadeColor } from '../constants/colors';
 import { getSoundPosition } from '../utils/coordinates';
 
 import type { Sound } from '../types/Sound';
+
+// Lazy-loaded: only needed once a sound with images is viewed, not on initial page load.
+const ImageGallery = lazy(() =>
+  import('../components/sound/ImageGallery').then(m => ({ default: m.ImageGallery }))
+);
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
@@ -151,7 +155,9 @@ export const SoundDetailPage: React.FC<SoundDetailPageProps> = ({ sounds }) => {
           {sound.properties.images.length > 0 && (
             <div className="sound-gallery-section">
               <h3>Images</h3>
-              <ImageGallery images={sound.properties.images} enableLightbox />
+              <Suspense fallback={null}>
+                <ImageGallery images={sound.properties.images} enableLightbox />
+              </Suspense>
             </div>
           )}
         </div>

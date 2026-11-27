@@ -1,29 +1,9 @@
 import { useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
+import { ACTIVITY_EVENTS, isAudioPlaying } from '../utils/kioskActivity';
+
 const IDLE_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes
-
-// Events that will count as user activity on an iPad, plus VoiceOver-driven
-// activity: `click` from double-tap-to-activate and `focusin` from VoiceOver
-// moving focus to a natively-focusable element during swipe navigation.
-const ACTIVITY_EVENTS = [
-  'touchstart',
-  'touchend',
-  'touchmove',
-  'keydown',
-  'pointerdown',
-  'pointermove',
-  'scroll',
-  'click',
-  'focusin',
-] as const;
-
-// Check if an <audio> element is currently playing
-const isAudioPlaying = () => {
-  return Array.from(document.querySelectorAll('audio')).some(
-    audio => !audio.paused && !audio.ended
-  );
-};
 
 export function useIdleRedirect() {
   const navigate = useNavigate();
