@@ -238,6 +238,7 @@ export const SoundMap = ({ searchIndex }: SoundMapProps) => {
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             searchResultCount={combinedFilteredSounds?.length}
+            hideClusteringToggle={true}
             isMobileSheet={false}
             isSheetOpen={filterSheetOpen}
             onClose={() => setFilterSheetOpen(false)}
