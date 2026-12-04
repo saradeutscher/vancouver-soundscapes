@@ -37,6 +37,9 @@ export const ClusteredSoundMarkers = ({
   const [markers, setMarkers] = useState<{ [key: string]: Marker }>({});
   const [hoverId, setHoverId] = useState<string | null>(null);
   const clustererRef = React.useRef<MarkerClusterer | null>(null);
+  // One reusable Audio instance for hover-preloading, instead of creating a new
+  // throwaway object on every hover — its src is just reassigned each time.
+  const preloadAudioRef = React.useRef<HTMLAudioElement | null>(null);
   const navigate = useNavigate();
 
   const selectedSound = useMemo(
@@ -138,11 +141,14 @@ export const ClusteredSoundMarkers = ({
       img.src = getAssetUrl(imageUrl);
     });
 
-    // Preload audio
+    // Preload audio — reuse the same Audio instance across hovers rather than
+    // creating a new one each time
     if (sound.properties.soundfile) {
-      const audio = new Audio();
-      audio.preload = 'auto';
-      audio.src = getAssetUrl(sound.properties.soundfile);
+      if (!preloadAudioRef.current) {
+        preloadAudioRef.current = new Audio();
+        preloadAudioRef.current.preload = 'auto';
+      }
+      preloadAudioRef.current.src = getAssetUrl(sound.properties.soundfile);
     }
   }, [hoverId, sounds]);
 
@@ -228,7 +234,10 @@ export const ClusteredSoundMarkers = ({
             <div className="sound-info-body">
               <p className="sound-description">{selectedSound.properties.description}</p>
 
-              <AudioPlayer soundfile={selectedSound.properties.soundfile} />
+              <AudioPlayer
+                soundfile={selectedSound.properties.soundfile}
+                decade={selectedSound.properties.decade}
+              />
 
               {selectedSound.properties.images.length > 0 && (
                 <Suspense fallback={null}>

@@ -149,7 +149,7 @@ export const SoundDetailPage: React.FC<SoundDetailPageProps> = ({ sounds }) => {
         <div className="sound-detail-info-section">
           <div className="sound-audio-section">
             <h3>Listen</h3>
-            <AudioPlayer soundfile={sound.properties.soundfile} />
+            <AudioPlayer soundfile={sound.properties.soundfile} decade={sound.properties.decade} />
           </div>
 
           {sound.properties.images.length > 0 && (
